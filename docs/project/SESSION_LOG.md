@@ -2,6 +2,16 @@
 
 ---
 
+## 2026-11-30 — AI Chat Drawer Shadow Thinning
+
+- **Status:** Fix di-commit (`87ad8bd`); build & lint PASS.
+- **Pekerjaan Sesi Ini:**
+  - **Fix:** AI chat drawer shadow (`var(--shadow-lg)`) diganti ke shadow lebih tipis (`0 18px 45px rgba(0,0,0,0.1)`) demi transisi mulus di bagian atas/kiri drawer.
+- **Verifikasi:** `npm run build` PASS; `npm run lint` PASS (0 errors).
+- **Rencana Berikutnya:** Manual UAT HP final; push ke remote.
+
+---
+
 ## 2026-11-30 — Dashboard Metric Cards Stack on Mobile + AI Send Button SVG
 
 - **Status:** Fix di-commit (`c7267cb`); build & lint PASS.
