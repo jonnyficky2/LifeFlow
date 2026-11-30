@@ -812,15 +812,15 @@ Task dikelompokkan berdasarkan **Milestone**. Selalu perbarui status task mengik
 - **Acceptance Criteria:** Tidak ada horizontal overflow atau elemen terpotong pada 375x812, 390x844, 768x1024, 1024x768, 1280x800, dan 1440x900; dark/light mode konsisten; keyboard focus terlihat.
 - **Progress:** 100%
 - **Related Docs:** docs/design/DESIGN_REVIEW.md, docs/testing/UAT_CHECKLIST_FINAL.md
-- **Notes:** Audit headless Chrome pada 6 viewport dan 8 halaman (dark + light) tidak menemukan horizontal overflow (`scrollWidth === innerWidth`) maupun console error. Perbaikan: header Habits di mobile kini stacked dengan judul rata kiri (ikon + judul satu baris) dan tombol full-width; header Calendar mobile memakai judul 1.1rem agar tidak wrap di antara tombol Prev/Next; tab `All/Pending/Done` dan tombol bottom nav tidak lagi memakai gradient/border dari aturan generik light-mode sehingga tampil sama dengan dark mode. Keyboard focus-visible 2px terverifikasi pada Tab stop navbar dan navigasi. Build PASS, lint 0 error (1 warning lama di `useHabits.ts`). Manual UAT PASS oleh pengguna pada 6 viewport target (dark + light). TASK-1504 (ikon/logo) masih `NOT_STARTED` dan tidak termasuk perubahan ini.
+- **Notes:** Audit headless Chrome pada 6 viewport dan 8 halaman (dark + light) tidak menemukan horizontal overflow (`scrollWidth === innerWidth`) maupun console error. Perbaikan: header Habits di mobile kini stacked dengan judul rata kiri (ikon + judul satu baris) dan tombol full-width; header Calendar mobile memakai judul 1.1rem agar tidak wrap di antara tombol Prev/Next; tab `All/Pending/Done` dan tombol bottom nav tidak lagi memakai gradient/border dari aturan generik light-mode sehingga tampil sama dengan dark mode. Keyboard focus-visible 2px terverifikasi pada Tab stop navbar dan navigasi. Build PASS, lint 0 error (1 warning lama di `useHabits.ts`). Manual UAT PASS oleh pengguna pada 6 viewport target (dark + light). TASK-1504 (ikon/logo) masih `NOT_STARTED` dan tidak termasuk perubahan ini. [2026-11-30] Manual UAT divalidasi PASS oleh pengguna; status task kini `DONE`. Perbaikan lanjutan sesi ini (AI send button SVG ArrowUp, center alignment) lolos build & lint setelah UAT.
 
 ### [TASK-1506] Browser QA and Manual UAT for UX Remediation
 - **Description:** Jalankan smoke test, interaction test, screenshot review, dan Manual UAT untuk seluruh perubahan M15.
 - **Priority:** High
-- **Status:** TESTING
+- **Status:** DONE
 - **Dependencies:** TASK-1505
 - **Acceptance Criteria:** Build/lint PASS; navigasi, Add, Search, profile, checkbox feedback, theme, dan responsive viewport lulus checklist; hasil UAT user dicatat sebelum status task menjadi DONE.
-- **Progress:** 90%
+- **Progress:** 100%
 - **Related Docs:** docs/testing/UAT_CHECKLIST_FINAL.md, docs/project/UI_AUDIT.md
 - **Notes:** Build dan lint PASS. Semua perbaikan UX M15 (navigasi, feedback inline, visual token, unifikasi icon, dan responsive parity) telah siap diuji secara menyeluruh. Menunggu validasi Manual UAT dari pengguna.
 
