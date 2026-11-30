@@ -506,4 +506,8 @@
   .dashboard-stats-overview {
     grid-template-columns: 1fr;
   }
+
+  .dashboard-metric-cards-grid {
+    grid-template-columns: 1fr;
+  }
 }
