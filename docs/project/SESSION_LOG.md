@@ -2,6 +2,17 @@
 
 ---
 
+## 2026-11-30 — Dashboard Metric Cards Stack on Mobile + AI Send Button SVG
+
+- **Status:** Fix di-commit (`c7267cb`); build & lint PASS.
+- **Pekerjaan Sesi Ini:**
+  - **Fix:** Kartu metrik dashboard (`dashboard-metric-cards-grid`) kini single-column di ≤768px agar tidak cramming di tampilan HP.
+  - **Fix:** Tombol send AI diganti teks `"↑"` ke SVG `ArrowUp` via `Icon` component.
+- **Verifikasi:** `npm run build` PASS; `npm run lint` PASS (0 errors).
+- **Rencana Berikutnya:** Manual UAT HP final; push ke remote.
+
+---
+
 ## 2026-11-30 — AI Chat Send Button: Text Arrow → SVG ArrowUp Icon
 
 - **Status:** Fix di-commit (`6228e20`); build & lint PASS.
