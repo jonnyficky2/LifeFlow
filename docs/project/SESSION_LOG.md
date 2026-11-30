@@ -2,6 +2,21 @@
 
 ---
 
+## 2026-11-30 — UX Remediation Round: Redundant Add Button, Productivity Trend Chart, Navbar Brand & AI Chat Close Fix
+
+- **Status:** Perbaikan UX Round selesai; `npm run build` PASS; `npm run lint` PASS (0 errors); commit `f106709`.
+- **Pekerjaan Sesi Ini:**
+  - **Redundansi Tombol Add Task:** Menghapus tombol besar `+ Add Task` di header Dashboard (sebelah kanan) karena sudah ada tombol inline `+` di kolom *Today's Tasks*, *Today's Habits*, dan *Today's Notes*. Header kini bersih dan tidak dobel.
+  - **Fitur Grafik Produktivitas:** Menambahkan **Smooth Curved Area Chart** (tren penyelesaian tugas 7 hari terakhir dengan gradient area + titik data) ke Dashboard (card *Productivity Trend*). Halaman Reports dirapikan ulang untuk render chart yang sama via helper `renderCurvedChart`.
+  - **Perbaikan Navbar Brand:** Menghapus duplikasi logo (bug CSS base override membuat dua logo tampil sekaligus). Saat ini: **Desktop (>1100px): kiri**; **Mobile (≤640px): tengah**.
+  - **Perbaikan AI Chat Close:** Tombol close (×) di drawer kini memakai flex centering penuh sehingga terlihat presisi di tengah header.
+  - **Docs:** Update MIT License copyright (`2024` → `2026`).
+- **Verifikasi:** `npm run build` PASS; `npm run lint` PASS (0 errors, 0 warnings).
+- **Catatan:** Bug navigasi "View full reports" (salah ID `'reports'` → `'stats'`) juga sudah di-fix pada sesi ini.
+- **Rencana Berikutnya:** Manual UAT visual di browser (cek node/% chart tidak overlap; cek responsif mobile navbar); push commit `f106709` ke remote.
+
+---
+
 ## 2026-11-26 — Dashboard Stats & Today Items + Habits Categories Overhaul & Icon Fallback Fix
 - **Status:** Implementasi Dashboard & Habits selesai, build dan linting PASS.
 - **Pekerjaan Sesi Ini:**
