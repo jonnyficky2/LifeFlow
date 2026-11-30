@@ -221,7 +221,7 @@ export const AiChatDrawer: React.FC = () => {
             autoComplete="off"
             disabled={isSending}
           />
-          <button type="submit" aria-label="Kirim pertanyaan" disabled={!question.trim() || isSending}>↑</button>
+          <button type="submit" aria-label="Kirim pertanyaan" disabled={!question.trim() || isSending}><Icon name="arrowUp" size={18} /></button>
         </form>
         <p className="ai-chat-footnote">Jawaban menggunakan data LifeFlow Anda</p>
       </section>

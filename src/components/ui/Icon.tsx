@@ -43,6 +43,7 @@ import {
   Briefcase,
   Wallet,
   Users,
+  ArrowUp,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -92,6 +93,7 @@ const icons = {
   users: Users,
   back: ChevronLeft,
   check: Check,
+  arrowUp: ArrowUp,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;
