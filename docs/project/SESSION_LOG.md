@@ -2,7 +2,17 @@
 
 ---
 
-## 2026-11-30 — UX Remediation Round: Redundant Add Button, Productivity Trend Chart, Navbar Brand & AI Chat Close Fix
+## 2026-11-30 — AI Chat Send Button (↑) Center Alignment Fix
+
+- **Status:** Fix di-commit (`c448060`); build & lint PASS.
+- **Pekerjaan Sesi Ini:**
+  - **Fix:** Tombol submit AI (`↑`) di `AiChatDrawer.tsx` tidak ter-center vertikal karena hanya berisi teks karakter arrow. Ditambahkan `display: flex; align-items: center; justify-content: center;` di `.ai-chat-composer button`.
+- **Verifikasi:** `npm run build` PASS; `npm run lint` PASS (0 errors).
+- **Rencana Berikutnya:** Manual UAT browser; push ke remote.
+
+---
+
+## 2026-11-30 — UX Remediation Round: Redundancy Add Button, Productivity Trend Chart, Navbar Brand & AI Chat Close Fix
 
 - **Status:** Perbaikan UX Round selesai; `npm run build` PASS; `npm run lint` PASS (0 errors); commit `f106709`.
 - **Pekerjaan Sesi Ini:**
