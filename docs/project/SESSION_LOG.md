@@ -2,6 +2,16 @@
 
 ---
 
+## 2026-11-30 — AI Chat Send Button: Text Arrow → SVG ArrowUp Icon
+
+- **Status:** Fix di-commit (`6228e20`); build & lint PASS.
+- **Pekerjaan Sesi Ini:**
+  - **Fix:** Tombol submit AI (`↑`) diganti dari teks karakter ke SVG icon `ArrowUp` via `Icon` component (`name="arrowUp"`, baru ditambahkan ke lucide map di `Icon.tsx`).
+- **Verifikasi:** `npm run build` PASS; `npm run lint` PASS (0 errors).
+- **Rencana Berikutnya:** Manual UAT browser; push ke remote.
+
+---
+
 ## 2026-11-30 — AI Chat Send Button (↑) Center Alignment Fix
 
 - **Status:** Fix di-commit (`c448060`); build & lint PASS.
