@@ -35,11 +35,22 @@ export async function pullCloudValue<T>(uid: string, key: string): Promise<Cloud
   return snap.exists() ? (snap.data() as CloudRecord<T>) : null;
 }
 
+// Retry transien sekali-dua kali sebelum menyerah; offline-first berarti data lokal tetap aman.
+const PUSH_RETRY_DELAYS_MS = [1000, 3000];
+
 export async function pushCloudValue(uid: string, key: string, value: unknown, updatedAt: number): Promise<void> {
-  try {
-    await setDoc(stateDoc(uid, key), { value: stripSecrets(key, value), updatedAt });
-  } catch (error) {
-    console.error(`Gagal menyimpan ${key} ke cloud:`, error);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await setDoc(stateDoc(uid, key), { value: stripSecrets(key, value), updatedAt });
+      return;
+    } catch (error) {
+      const delay = PUSH_RETRY_DELAYS_MS[attempt];
+      if (delay === undefined) {
+        console.error(`Gagal menyimpan ${key} ke cloud setelah ${attempt + 1} percobaan:`, error);
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
   }
 }
 
