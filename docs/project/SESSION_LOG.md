@@ -2,6 +2,20 @@
 
 ---
 
+## 2026-12-02 — Notes: "Add note" Tidak Lagi Membuat Catatan Kosong
+
+- **Status:** Di-commit; `npm test` 11 PASS; build & lint PASS. Menunggu Manual UAT.
+- **Masalah:** Klik `+ Add note` langsung membuat catatan kosong. Ditemukan juga bug terkait: payload auto-save yang sudah dibatalkan masih tersimpan di `pendingSaveRef` dan ter-flush saat pindah catatan, sehingga catatan yang sedang dibuka bisa terhapus isinya (judul/isi jadi kosong) ketika user menekan `+ Add note`.
+- **Perbaikan:**
+  - `+ Add note` sekarang membuka **draft** (belum masuk `notes`/penyimpanan). Draft baru disimpan saat user mengetik judul atau isi; jika tidak mengetik lalu kembali, tidak ada catatan yang terbuat.
+  - Form editor di-reset saat draft dibuka agar draft tidak mewarisi judul/isi catatan sebelumnya.
+  - Tombol Delete pada draft langsung menutup editor tanpa dialog konfirmasi (draft belum pernah tersimpan).
+  - Cleanup debounce auto-save kini juga mengosongkan `pendingSaveRef`, sehingga payload basi tidak ikut tersimpan ke catatan lain.
+- **Verifikasi (Chrome headless 390×844, data bersih):** Add note tanpa mengetik → jumlah catatan tetap; ketik judul/isi → tersimpan; Delete draft → tanpa konfirmasi; buka catatan berisi lalu Add note → draft kosong, catatan lama utuh; ketik lalu langsung pindah catatan → ketikan tetap tersimpan di catatan yang benar.
+- **Rencana Berikutnya:** Manual UAT di HP asli.
+
+---
+
 ## 2026-12-02 — Mobile Layout Fix: Notes Editor Header & Navbar
 
 - **Status:** Di-commit; `npm test` 11 PASS; build & lint PASS. Menunggu Manual UAT.
