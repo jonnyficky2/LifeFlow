@@ -32,7 +32,7 @@ export const Notes: React.FC = () => {
   const { notes, setNotes, activeNoteId, setActiveNoteId, pendingNoteEdit, setPendingNoteEdit, saveNoteSnapshot } = useNoteContext();
   const { appData } = useTaskContext();
   const { settings } = useSettingsContext();
-  const { addNote, updateNote, deleteNote } = useNotes();
+  const { updateNote, deleteNote } = useNotes();
   const { batchAddTasks } = useTasks();
   const { addHabits } = useHabits();
   const { showToast } = useToast();
@@ -43,6 +43,8 @@ export const Notes: React.FC = () => {
   const [showHidden, setShowHidden] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'saving' | 'saved'>('saved');
+  // Draft: catatan baru yang belum disimpan sampai user mengetik sesuatu.
+  const [draftNoteId, setDraftNoteId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!activeNoteId && notes.length > 0) {
@@ -85,9 +87,13 @@ export const Notes: React.FC = () => {
   const [extractedHabits, setExtractedHabits] = useState<ExtractedHabit[]>([]);
   const [habitExtractionEngine, setHabitExtractionEngine] = useState<'local' | 'gemini'>('local');
 
+  const isDraft = draftNoteId !== null && draftNoteId === activeNoteId;
   const activeNoteData = useMemo(() => {
+    if (isDraft) {
+      return { id: activeNoteId as string, title: '', content: '', createdAt: '', updatedAt: '', deadline: '' } as Note;
+    }
     return notes.find(n => n.id === activeNoteId) || null;
-  }, [notes, activeNoteId]);
+  }, [notes, activeNoteId, isDraft]);
 
   const getTodayDate = () => {
     const d = new Date();
@@ -194,9 +200,32 @@ export const Notes: React.FC = () => {
     };
   }, [flushPendingSave]);
 
+  // Draft baru disimpan hanya setelah user mengetik judul atau isi.
+  useEffect(() => {
+    if (!isDraft || !activeNoteId) return;
+    if (!localTitle.trim() && !localContent.trim()) return;
+    const now = new Date().toISOString();
+    const snapshot: EditorSnapshot = {
+      title: localTitle,
+      content: localContent,
+      deadline: localDeadline || getTodayDate(),
+      time: localTime,
+      reminder: localReminder
+    };
+    setNotes(prev => [{
+      id: activeNoteId,
+      createdAt: now,
+      updatedAt: now,
+      ...snapshot
+    }, ...prev]);
+    setDraftNoteId(null);
+    pushHistory(snapshot);
+    setSaveStatus('saved');
+  }, [isDraft, activeNoteId, localTitle, localContent, localDeadline, localTime, localReminder, setNotes, pushHistory]);
+
   // Debounced auto-save
   useEffect(() => {
-    if (!activeNoteId) return;
+    if (!activeNoteId || isDraft) return;
 
     // Check if there is actually a change to save
     if (activeNoteData && (
@@ -223,9 +252,14 @@ export const Notes: React.FC = () => {
         setSaveStatus('saved');
       }, 500);
 
-      return () => clearTimeout(handler);
+      return () => {
+        clearTimeout(handler);
+        // Timer batal karena ada render lebih baru: payload lama jangan ikut ter-flush
+        // ke catatan yang sedang dibuka (mis. saat pindah catatan / buat draft).
+        pendingSaveRef.current = null;
+      };
     }
-  }, [localTitle, localContent, localDeadline, localTime, localReminder, activeNoteId, updateNote, activeNoteData, pushHistory]);
+  }, [localTitle, localContent, localDeadline, localTime, localReminder, activeNoteId, isDraft, updateNote, activeNoteData, pushHistory]);
 
   const hiddenCount = notes.filter(n => n.hidden).length;
   const filteredNotes = notes.filter(n => (showHidden ? !!n.hidden : !n.hidden));
@@ -277,13 +311,29 @@ export const Notes: React.FC = () => {
 
   const handleCreateNote = () => {
     setShowHidden(false);
-    const newId = addNote('');
+    // Reset form dulu: efek draft membaca local state, jangan sampai nilai catatan
+    // sebelumnya ikut tersimpan sebagai catatan baru.
+    setLocalTitle('');
+    setLocalContent('');
+    setLocalDeadline(getTodayDate());
+    setLocalTime('');
+    setLocalReminder('none');
+    // Belum masuk daftar catatan: baru tersimpan saat user mengetik (lihat efek draft).
+    const newId = `note_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    setDraftNoteId(newId);
     setActiveNoteId(newId);
     setIsEditorOpen(true);
   };
 
   const handleDelete = () => {
     if (!activeNoteId) return;
+    if (isDraft) {
+      // Draft kosong belum pernah tersimpan, jadi tidak perlu konfirmasi.
+      setDraftNoteId(null);
+      setActiveNoteId(null);
+      setIsEditorOpen(false);
+      return;
+    }
     setConfirmOpen(true);
   };
 
