@@ -2,6 +2,22 @@
 
 ---
 
+## 2026-12-02 — Mobile Layout Fix: Notes Editor Header & Navbar
+
+- **Status:** Di-commit; `npm test` 11 PASS; build & lint PASS. Menunggu Manual UAT.
+- **Masalah (dari screenshot 390×844):**
+  - Header editor Notes bertumpuk: judul catatan menyusut jadi 0px, tombol Extract menimpa tombol Back, tombol Pin/Delete keluar dari kartu.
+  - Navbar: merek "LifeFlow" (absolute center) menimpa tombol cari/AI.
+- **Perbaikan:**
+  - `≤640px`: header editor jadi dua baris — baris 1 Back + judul, baris 2 semua aksi rata kanan.
+  - `≤768px`: label tombol Extract disembunyikan (ikon saja; `aria-label` + tooltip tetap ada). Ikon dibedakan: `tasks` dan `habits`.
+  - Navbar `≤640px`: merek tidak lagi `position: absolute` di tengah, mengikuti flexbox agar tidak menabrak aksi. `≤360px`: teks merek disembunyikan, logo saja.
+  - Struktur: div judul diberi kelas `.notes-title-row`, div aksi `.notes-editor-actions` (menggantikan inline style).
+- **Verifikasi:** screenshot headless 390×844 dan 360×800 untuk list, editor, dan mode pilih; tidak ada elemen keluar kartu. Sweep Dashboard/Tasks/Habits/Calendar: tidak ada overflow horizontal.
+- **Rencana Berikutnya:** Manual UAT di HP asli (long-press + keyboard).
+
+---
+
 ## 2026-12-02 — Notes: Undo/Redo, Save Status, Long-Press Bulk Actions, Hidden Notes
 
 - **Status:** Fitur di-commit; `npm test` 11 PASS; build & lint PASS. Menunggu Manual UAT.
