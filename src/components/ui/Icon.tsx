@@ -44,6 +44,7 @@ import {
   Wallet,
   Users,
   ArrowUp,
+  RotateCw,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -94,6 +95,7 @@ const icons = {
   back: ChevronLeft,
   check: Check,
   arrowUp: ArrowUp,
+  redo: RotateCw,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

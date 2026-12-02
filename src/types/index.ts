@@ -64,4 +64,5 @@ export interface Note {
   time?: string;
   reminder?: string;
   isPinned?: boolean;
+  hidden?: boolean;
 }

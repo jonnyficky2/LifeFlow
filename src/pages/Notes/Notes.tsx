@@ -1,5 +1,5 @@
 import { Icon } from '../../components/ui/Icon';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { useNoteContext } from '../../context/NoteContext';
 import { useTaskContext } from '../../context/TaskContext';
@@ -12,11 +12,24 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { extractTasks, extractHabits, type ExtractedTask, type ExtractedHabit } from '../../utils/aiExtractor';
 import { noteDisplayTitle } from '../../utils/noteTitle';
+import type { Note } from '../../types';
 import './Notes.css';
+
+type EditorSnapshot = {
+  title: string;
+  content: string;
+  deadline: string;
+  time: string;
+  reminder: string;
+};
+
+const sameSnapshot = (a: EditorSnapshot, b: EditorSnapshot) =>
+  a.title === b.title && a.content === b.content && a.deadline === b.deadline &&
+  a.time === b.time && a.reminder === b.reminder;
 
 export const Notes: React.FC = () => {
   const { isAppLoading } = useAppContext();
-  const { notes, activeNoteId, setActiveNoteId, pendingNoteEdit, setPendingNoteEdit } = useNoteContext();
+  const { notes, setNotes, activeNoteId, setActiveNoteId, pendingNoteEdit, setPendingNoteEdit, saveNoteSnapshot } = useNoteContext();
   const { appData } = useTaskContext();
   const { settings } = useSettingsContext();
   const { addNote, updateNote, deleteNote } = useNotes();
@@ -26,10 +39,14 @@ export const Notes: React.FC = () => {
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showHidden, setShowHidden] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'saving' | 'saved'>('saved');
 
   useEffect(() => {
     if (!activeNoteId && notes.length > 0) {
-      setActiveNoteId(notes[0].id);
+      setActiveNoteId((notes.find(n => !n.hidden) ?? notes[0]).id);
     }
   }, [activeNoteId, notes, setActiveNoteId]);
 
@@ -46,6 +63,14 @@ export const Notes: React.FC = () => {
   const [localDeadline, setLocalDeadline] = useState('');
   const [localTime, setLocalTime] = useState('');
   const [localReminder, setLocalReminder] = useState('none');
+
+  const pendingSaveRef = useRef<{ noteId: string; payload: Partial<Note> } | null>(null);
+  const longPressTimer = useRef<number | null>(null);
+  const longPressFired = useRef(false);
+  const historyRef = useRef<EditorSnapshot[]>([]);
+  const historyIndexRef = useRef(-1);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
 
   // AI Task Extraction states
   const [isExtracting, setIsExtracting] = useState(false);
@@ -69,6 +94,70 @@ export const Notes: React.FC = () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   };
 
+  const snapshotFromNote = (note: Note): EditorSnapshot => ({
+    title: note.title === 'Untitled Note' ? '' : note.title,
+    content: note.content,
+    deadline: note.deadline || getTodayDate(),
+    time: note.time || '',
+    reminder: note.reminder || 'none'
+  });
+
+  // Simpan paksa ketikan yang masih menunggu debounce (pindah catatan / tab ditutup).
+  const flushPendingSave = useCallback(() => {
+    const pending = pendingSaveRef.current;
+    if (!pending) return;
+    pendingSaveRef.current = null;
+    updateNote(pending.noteId, pending.payload);
+    setSaveStatus('saved');
+  }, [updateNote]);
+
+  const syncHistoryFlags = useCallback(() => {
+    setCanUndo(historyIndexRef.current > 0);
+    setCanRedo(historyIndexRef.current < historyRef.current.length - 1);
+  }, []);
+
+  const resetHistory = useCallback((snap: EditorSnapshot) => {
+    historyRef.current = [snap];
+    historyIndexRef.current = 0;
+    syncHistoryFlags();
+  }, [syncHistoryFlags]);
+
+  const pushHistory = useCallback((snap: EditorSnapshot) => {
+    const history = historyRef.current.slice(0, historyIndexRef.current + 1);
+    const last = history[history.length - 1];
+    if (last && sameSnapshot(last, snap)) {
+      syncHistoryFlags();
+      return;
+    }
+    history.push(snap);
+    if (history.length > 50) history.shift();
+    historyRef.current = history;
+    historyIndexRef.current = history.length - 1;
+    syncHistoryFlags();
+  }, [syncHistoryFlags]);
+
+  const applyHistorySnapshot = useCallback((snap: EditorSnapshot) => {
+    setLocalTitle(snap.title);
+    setLocalContent(snap.content);
+    setLocalDeadline(snap.deadline);
+    setLocalTime(snap.time);
+    setLocalReminder(snap.reminder);
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    if (historyIndexRef.current <= 0) return;
+    historyIndexRef.current -= 1;
+    applyHistorySnapshot(historyRef.current[historyIndexRef.current]);
+    syncHistoryFlags();
+  }, [applyHistorySnapshot, syncHistoryFlags]);
+
+  const handleRedo = useCallback(() => {
+    if (historyIndexRef.current >= historyRef.current.length - 1) return;
+    historyIndexRef.current += 1;
+    applyHistorySnapshot(historyRef.current[historyIndexRef.current]);
+    syncHistoryFlags();
+  }, [applyHistorySnapshot, syncHistoryFlags]);
+
   // Sync local state when changing selected note
   useEffect(() => {
     if (activeNoteData) {
@@ -78,17 +167,32 @@ export const Notes: React.FC = () => {
       setLocalDeadline(activeNoteData.deadline || getTodayDate());
       setLocalTime(activeNoteData.time || '');
       setLocalReminder(activeNoteData.reminder || 'none');
+      resetHistory(snapshotFromNote(activeNoteData));
     } else {
       setLocalTitle('');
       setLocalContent('');
       setLocalDeadline('');
       setLocalTime('');
       setLocalReminder('none');
+      resetHistory({ title: '', content: '', deadline: '', time: '', reminder: 'none' });
     }
+    return () => flushPendingSave();
     // We purposefully only run this when activeNoteId changes to populate the form.
     // We DO NOT run this when notes change, otherwise the debounce would overwrite keystrokes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeNoteId]);
+
+  // Jangan kehilangan ketikan terakhir saat tab disembunyikan atau ditutup.
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flushPendingSave();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      flushPendingSave();
+    };
+  }, [flushPendingSave]);
 
   // Debounced auto-save
   useEffect(() => {
@@ -102,21 +206,29 @@ export const Notes: React.FC = () => {
       (activeNoteData.time || '') !== localTime ||
       (activeNoteData.reminder || 'none') !== localReminder
     )) {
+      const snapshot: EditorSnapshot = {
+        title: localTitle,
+        content: localContent,
+        deadline: localDeadline || getTodayDate(),
+        time: localTime,
+        reminder: localReminder
+      };
+      pendingSaveRef.current = { noteId: activeNoteId, payload: snapshot };
+      setSaveStatus('saving');
+
       const handler = setTimeout(() => {
-        updateNote(activeNoteId, { 
-          title: localTitle, 
-          content: localContent,
-          deadline: localDeadline || getTodayDate(),
-          time: localTime,
-          reminder: localReminder
-        });
+        pendingSaveRef.current = null;
+        updateNote(activeNoteId, snapshot);
+        pushHistory(snapshot);
+        setSaveStatus('saved');
       }, 500);
 
       return () => clearTimeout(handler);
     }
-  }, [localTitle, localContent, localDeadline, localTime, localReminder, activeNoteId, updateNote, activeNoteData]);
+  }, [localTitle, localContent, localDeadline, localTime, localReminder, activeNoteId, updateNote, activeNoteData, pushHistory]);
 
-  const filteredNotes = notes;
+  const hiddenCount = notes.filter(n => n.hidden).length;
+  const filteredNotes = notes.filter(n => (showHidden ? !!n.hidden : !n.hidden));
 
   const getNoteDateGroup = (isoString: string): string => {
     const date = new Date(isoString);
@@ -164,6 +276,7 @@ export const Notes: React.FC = () => {
   }, [filteredNotes]);
 
   const handleCreateNote = () => {
+    setShowHidden(false);
     const newId = addNote('');
     setActiveNoteId(newId);
     setIsEditorOpen(true);
@@ -172,6 +285,86 @@ export const Notes: React.FC = () => {
   const handleDelete = () => {
     if (!activeNoteId) return;
     setConfirmOpen(true);
+  };
+
+  const selectionMode = selectedIds.size > 0;
+  const selectedNotes = notes.filter(n => selectedIds.has(n.id));
+  const allSelectedHidden = selectedNotes.length > 0 && selectedNotes.every(n => n.hidden);
+  const allSelectedPinned = selectedNotes.length > 0 && selectedNotes.every(n => n.isPinned);
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimer.current !== null) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  // Tahan lama (450ms) di daftar catatan membuka mode pilih, seperti Google Keep.
+  const startLongPress = (id: string) => {
+    longPressFired.current = false;
+    cancelLongPress();
+    longPressTimer.current = window.setTimeout(() => {
+      longPressFired.current = true;
+      setSelectedIds(prev => new Set(prev).add(id));
+    }, 450);
+  };
+
+  const handleSelectAll = () => setSelectedIds(new Set(filteredNotes.map(n => n.id)));
+
+  const handleBulkPin = () => {
+    const pin = !allSelectedPinned;
+    saveNoteSnapshot();
+    setNotes(prev => prev.map(n => (selectedIds.has(n.id) ? { ...n, isPinned: pin } : n)));
+    showToast(pin ? 'Notes pinned' : 'Notes unpinned', 'success');
+    clearSelection();
+  };
+
+  const handleBulkHide = () => {
+    const hide = !allSelectedHidden;
+    saveNoteSnapshot();
+    setNotes(prev => prev.map(n => (selectedIds.has(n.id) ? { ...n, hidden: hide } : n)));
+    if (hide && activeNoteId && selectedIds.has(activeNoteId) && !showHidden) {
+      setActiveNoteId(null);
+      setIsEditorOpen(false);
+    }
+    showToast(hide ? 'Notes hidden' : 'Notes restored', 'success');
+    clearSelection();
+  };
+
+  const handleBulkDeleteConfirm = () => {
+    saveNoteSnapshot();
+    setNotes(prev => prev.filter(n => !selectedIds.has(n.id)));
+    if (activeNoteId && selectedIds.has(activeNoteId)) {
+      setActiveNoteId(null);
+      setIsEditorOpen(false);
+    }
+    setBulkDeleteOpen(false);
+    clearSelection();
+    showToast('Notes deleted', 'warning');
+  };
+
+  const toggleShowHidden = () => {
+    const next = !showHidden;
+    setShowHidden(next);
+    clearSelection();
+    if (!next) {
+      const active = notes.find(n => n.id === activeNoteId);
+      if (active?.hidden) {
+        setActiveNoteId(null);
+        setIsEditorOpen(false);
+      }
+    }
   };
 
   const handleExtractTasks = async () => {
@@ -283,8 +476,38 @@ export const Notes: React.FC = () => {
       <div className="notes-sidebar">
         <div className="notes-sidebar-header">
           <h2>Notes</h2>
-          <button className="btn-new-note" onClick={handleCreateNote}>+ Add note</button>
+          <div className="notes-sidebar-actions">
+            <button
+              type="button"
+              className={`notes-hidden-toggle ${showHidden ? 'active' : ''}`}
+              onClick={toggleShowHidden}
+              title={showHidden ? 'Back to notes' : 'Show hidden notes'}
+            >
+              {showHidden ? 'Back' : `Hidden${hiddenCount ? ` (${hiddenCount})` : ''}`}
+            </button>
+            <button className="btn-new-note" onClick={handleCreateNote}>+ Add note</button>
+          </div>
         </div>
+        {selectionMode && (
+          <div className="notes-bulk-toolbar">
+            <div className="notes-bulk-row">
+              <button type="button" className="notes-bulk-close" onClick={clearSelection} aria-label="Cancel selection">
+                <Icon name="back" size={16} />
+              </button>
+              <span className="notes-bulk-count">{selectedIds.size} selected</span>
+            </div>
+            <div className="notes-bulk-row notes-bulk-actions">
+              <button type="button" className="notes-bulk-btn" onClick={handleSelectAll}>Select all</button>
+              <button type="button" className="notes-bulk-btn" onClick={handleBulkPin}>
+                {allSelectedPinned ? 'Unpin' : 'Pin'}
+              </button>
+              <button type="button" className="notes-bulk-btn" onClick={handleBulkHide}>
+                {allSelectedHidden ? 'Unhide' : 'Hide'}
+              </button>
+              <button type="button" className="notes-bulk-btn is-danger" onClick={() => setBulkDeleteOpen(true)}>Delete</button>
+            </div>
+          </div>
+        )}
         <div className="notes-list">
           {isAppLoading ? (
             Array.from({ length: 4 }).map((_, i) => (
@@ -295,7 +518,7 @@ export const Notes: React.FC = () => {
             ))
           ) : filteredNotes.length === 0 ? (
             <div className="notes-empty-state-padding">
-              <p>No notes found.</p>
+              <p>{showHidden ? 'No hidden notes.' : 'No notes found.'}</p>
             </div>
           ) : (
             groupedNotes.map(group => (
@@ -306,12 +529,33 @@ export const Notes: React.FC = () => {
                 {group.notesList.map(note => (
                   <div 
                     key={note.id} 
-                    className={`note-item ${note.id === activeNoteId ? 'is-active' : ''}`}
+                    className={`note-item ${note.id === activeNoteId ? 'is-active' : ''} ${selectionMode ? 'is-selecting' : ''} ${selectedIds.has(note.id) ? 'is-selected' : ''}`}
+                    onPointerDown={() => startLongPress(note.id)}
+                    onPointerUp={cancelLongPress}
+                    onPointerLeave={cancelLongPress}
+                    onPointerCancel={cancelLongPress}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setSelectedIds(prev => new Set(prev).add(note.id));
+                    }}
                     onClick={() => {
+                      if (longPressFired.current) {
+                        longPressFired.current = false;
+                        return;
+                      }
+                      if (selectionMode) {
+                        toggleSelected(note.id);
+                        return;
+                      }
                       setActiveNoteId(note.id);
                       setIsEditorOpen(true);
                     }}
                   >
+                    {selectionMode && (
+                      <span className={`note-select-box ${selectedIds.has(note.id) ? 'is-checked' : ''}`}>
+                        {selectedIds.has(note.id) && <Icon name="check" size={12} />}
+                      </span>
+                    )}
                     <h4>{noteDisplayTitle(note)}</h4>
                     <p>{formatDate(note.updatedAt)}</p>
                   </div>
@@ -384,6 +628,26 @@ export const Notes: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  className="btn-note-history"
+                  onClick={handleUndo}
+                  disabled={!canUndo}
+                  title="Undo"
+                  aria-label="Undo"
+                >
+                  <Icon name="reset" />
+                </button>
+                <button
+                  type="button"
+                  className="btn-note-history"
+                  onClick={handleRedo}
+                  disabled={!canRedo}
+                  title="Redo"
+                  aria-label="Redo"
+                >
+                  <Icon name="redo" />
+                </button>
+                <button
+                  type="button"
                   className={`btn-pin-note ${activeNoteData.isPinned ? 'active' : ''}`}
                   onClick={() => updateNote(activeNoteId, { isPinned: !activeNoteData.isPinned })}
                   title={activeNoteData.isPinned ? "Unpin Note" : "Pin Note"}
@@ -413,6 +677,11 @@ export const Notes: React.FC = () => {
                 <option value="60">1 hour before</option>
                 <option value="1440">1 day before</option>
               </select>
+              <span className={`note-save-status ${saveStatus}`} aria-live="polite">
+                {saveStatus === 'saving'
+                  ? <><Icon name="clock" size={13} /> Saving…</>
+                  : <><Icon name="check" size={13} /> Saved</>}
+              </span>
             </div>
             <div className="notes-editor-body">
               <textarea
@@ -660,6 +929,21 @@ export const Notes: React.FC = () => {
                 setConfirmOpen(false);
               }}>Delete</button>
               <button className="btn btn-secondary" onClick={() => setConfirmOpen(false)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {bulkDeleteOpen && (
+        <div className="modal show">
+          <div className="modal-content" style={{ maxWidth: '400px', textAlign: 'center', padding: '24px', borderRadius: '12px' }}>
+            <h3>Delete {selectedIds.size} Note{selectedIds.size !== 1 ? 's' : ''}</h3>
+            <p style={{ margin: '16px 0', color: 'var(--color-muted)' }}>
+              Delete the selected notes? This action cannot be undone.
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+              <button className="btn btn-danger" onClick={handleBulkDeleteConfirm}>Delete</button>
+              <button className="btn btn-secondary" onClick={() => setBulkDeleteOpen(false)}>Cancel</button>
             </div>
           </div>
         </div>
