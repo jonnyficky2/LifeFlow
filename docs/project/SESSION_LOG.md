@@ -2,6 +2,19 @@
 
 ---
 
+## 2026-12-02 — Master Audit Fixes (Date Keys, Tests, Cloud Retry, Dead Code)
+
+- **Status:** 4 temuan audit diperbaiki; `npm test` 11/11 PASS; build & lint PASS.
+- **Pekerjaan Sesi Ini:**
+  - **Fix:** `QuoteProvider` dan `Calendar` memakai `toDateKey()` lokal (`src/utils/date.ts`) alih-alih `toISOString()` UTC — quote harian dan penanda "hari ini" tidak lagi bergeser untuk zona waktu di timur UTC.
+  - **Test:** `node --test` bawaan Node (tanpa dependency baru) dengan test untuk date key, level XP, dan AI extractor; script `npm test` ditambahkan.
+  - **Fix:** `pushCloudValue` retry 2x dengan backoff sebelum menyerah.
+  - **Hapus:** `scratch_update_hooks.py` (dead script).
+- **Verifikasi:** `npm test` 11 PASS; `npm run build` PASS; `npm run lint` PASS (0 errors).
+- **Rencana Berikutnya:** Manual UAT perubahan quote/calendar; push ke remote.
+
+---
+
 ## 2026-11-30 — AI Chat Drawer Shadow Thinning
 
 - **Status:** Fix di-commit (`87ad8bd`); build & lint PASS.
