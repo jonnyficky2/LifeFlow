@@ -2,6 +2,20 @@
 
 ---
 
+## 2026-12-02 — Notes: Undo/Redo, Save Status, Long-Press Bulk Actions, Hidden Notes
+
+- **Status:** Fitur di-commit; `npm test` 11 PASS; build & lint PASS. Menunggu Manual UAT.
+- **Pekerjaan Sesi Ini:**
+  - **Fix (data safety):** Ketikan yang masih menunggu debounce 500ms kini di-flush saat pindah catatan, tab disembunyikan, atau halaman ditutup — tidak lagi hilang.
+  - **Fitur:** Indikator status simpan di metadata bar (`Saving…` / `Saved ✓`). Catatan tetap tersimpan otomatis walau tombol tidak disentuh.
+  - **Fitur:** Tombol Undo/Redo di header editor (riwayat 50 langkah, per catatan).
+  - **Fitur:** Tahan lama 450ms (atau klik kanan) di daftar catatan membuka mode pilih: Select all, Pin/Unpin, Hide/Unhide, Delete (dengan konfirmasi).
+  - **Fitur:** Catatan bisa disembunyikan (`hidden`) dan dibuka lewat toggle `Hidden (n)` di sidebar.
+- **Verifikasi:** `npm test` 11 PASS; `npm run build` PASS; `npm run lint` PASS (0 errors).
+- **Rencana Berikutnya:** Manual UAT di HP (long-press) dan desktop; push ke remote.
+
+---
+
 ## 2026-12-02 — Master Audit Fixes (Date Keys, Tests, Cloud Retry, Dead Code)
 
 - **Status:** 4 temuan audit diperbaiki; `npm test` 11/11 PASS; build & lint PASS.
