@@ -1,4 +1,5 @@
 import { quotes as localQuotes } from './quotes';
+import { toDateKey } from './date';
 
 export interface Quote {
   text: string;
@@ -69,7 +70,7 @@ export class QuoteManager {
   private apiProvider = new ApiQuoteProvider();
 
   public getDailyQuote(): Quote {
-    const today = new Date().toISOString().split("T")[0];
+    const today = toDateKey();
     const dailyDataStr = localStorage.getItem('daily_quote_data');
     
     // 1. Check if we already have a quote for today

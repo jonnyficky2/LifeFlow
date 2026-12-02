@@ -4,6 +4,7 @@ import { useAppContext } from '../../context/AppContext';
 import { useTaskContext } from '../../context/TaskContext';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { toDateKey } from '../../utils/date';
 import './Calendar.css';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -73,7 +74,7 @@ export const Calendar: React.FC = () => {
     });
   }
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = toDateKey();
 
   // Selected date tasks
   const selectedTasks = useMemo(() => {
