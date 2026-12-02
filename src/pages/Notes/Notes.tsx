@@ -586,7 +586,7 @@ export const Notes: React.FC = () => {
         ) : (
           <>
             <div className="notes-editor-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
+              <div className="notes-title-row">
                 {/* Tombol kembali khusus mobile saat di editor */}
                 <button
                   type="button"
@@ -605,7 +605,7 @@ export const Notes: React.FC = () => {
                   placeholder={noteDisplayTitle({ content: localContent })}
                 />
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div className="notes-editor-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <button
                   type="button"
                   className="btn-extract-tasks"
@@ -614,7 +614,9 @@ export const Notes: React.FC = () => {
                   disabled={isExtracting || !localContent.trim()}
                   aria-label="Extract tasks"
                 >
-                  {isExtracting ? <><Icon name="clock" size={14} /> Extracting...</> : <><Icon name="spark" size={14} /> Extract Tasks</>}
+                  {isExtracting
+                    ? <><Icon name="clock" size={14} /> <span className="btn-extract-label">Extracting...</span></>
+                    : <><Icon name="tasks" size={14} /> <span className="btn-extract-label">Extract Tasks</span></>}
                 </button>
                 <button
                   type="button"
@@ -624,7 +626,9 @@ export const Notes: React.FC = () => {
                   disabled={isHabitExtracting || !localContent.trim()}
                   aria-label="Extract habits"
                 >
-                  {isHabitExtracting ? <><Icon name="clock" size={14} /> Extracting...</> : <><Icon name="spark" size={14} /> Extract Habits</>}
+                  {isHabitExtracting
+                    ? <><Icon name="clock" size={14} /> <span className="btn-extract-label">Extracting...</span></>
+                    : <><Icon name="habits" size={14} /> <span className="btn-extract-label">Extract Habits</span></>}
                 </button>
                 <button
                   type="button"

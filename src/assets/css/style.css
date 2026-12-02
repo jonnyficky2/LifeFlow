@@ -3310,9 +3310,17 @@ body.light-mode .sidebar-streak-card span {
 
     .navbar-brand--mobile {
       display: flex;
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
+      /* Dulu absolute di tengah, tapi menabrak tombol aksi di layar 390px.
+         Biarkan flexbox navbar yang mengatur jarak. */
+      position: static;
+      transform: none;
+    }
+
+    /* Layar sangat sempit (≤360px): cukup logo, teks merek tidak muat. */
+    @media (max-width: 360px) {
+      .navbar-brand--mobile .navbar-title {
+        display: none;
+      }
     }
   }
 
