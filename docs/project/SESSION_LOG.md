@@ -2,6 +2,19 @@
 
 ---
 
+## 2026-12-03 — Habits: Opsi Perulangan (Harian/Mingguan/Bulanan/Hari Tertentu)
+
+- **Status:** Di-commit; `npm test` 11 PASS; build & lint PASS. Menunggu Manual UAT.
+- **Temuan:** Form Habit tidak punya pilihan perulangan, padahal `Habit.repeat` sudah ada di data model dan dipakai Dashboard. UI-nya pernah dibuat di commit `1a8979d` lalu hilang saat overhaul `ad28aec`.
+- **Perbaikan:**
+  - Form Create/Edit Habit kini punya field **Repeat**: `Every day`, `Every week` (pilih satu hari), `Every month` (pilih tanggal 1–31), `Certain days` (pilih beberapa hari).
+  - `weekly` menyimpan hari terpilih di `customDays`; filter Dashboard diperbaiki agar `weekly` benar-benar mengikuti hari (sebelumnya selalu lolos).
+  - Daftar habit menampilkan label jadwal yang mudah dibaca (mis. `Every Thu`, `Monthly on 15`, `Mon, Wed`).
+- **Verifikasi (Chrome headless 390×844, data bersih):** buat habit weekly/monthly/custom → tersimpan dengan `repeat` benar, edit menampilkan pilihan yang sama, Dashboard hanya menampilkan habit yang jatuh tempo hari ini.
+- **Rencana Berikutnya:** Manual UAT di HP asli.
+
+---
+
 ## 2026-12-02 — Notes: "Add note" Tidak Lagi Membuat Catatan Kosong
 
 - **Status:** Di-commit; `npm test` 11 PASS; build & lint PASS. Menunggu Manual UAT.
