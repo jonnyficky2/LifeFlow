@@ -2,6 +2,14 @@
 
 ---
 
+## 2026-12-03 — Habits: Warna Judul Header Disamakan
+
+- **Status:** Di-commit; build & lint PASS.
+- **Masalah:** Judul "Habit Tracker" ikut gradient global `h1`, jadi warnanya beda dari header halaman lain.
+- **Perbaikan:** `.habits-header-title` mereset `background: none` dan `-webkit-text-fill-color: currentColor` sehingga memakai `--text-color` (putih) seperti halaman lain.
+
+---
+
 ## 2026-12-03 — Habits: Opsi Perulangan (Harian/Mingguan/Bulanan/Hari Tertentu)
 
 - **Status:** Di-commit; `npm test` 11 PASS; build & lint PASS. Menunggu Manual UAT.
