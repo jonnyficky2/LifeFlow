@@ -325,6 +325,33 @@
   gap: var(--space-3);
 }
 
+.habit-repeat-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.habit-repeat-day {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-weight: 400;
+  color: var(--text-color);
+}
+
+.habit-repeat-day input {
+  padding: 0;
+  border: none;
+  background: none;
+  width: auto;
+  accent-color: var(--primary-color);
+}
+
 .habit-icon-picker {
   display: grid;
   grid-template-columns: repeat(6, 1fr);

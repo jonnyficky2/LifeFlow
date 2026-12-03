@@ -51,6 +51,22 @@ const HABIT_ICON_RENDERABLE: readonly string[] = [...HABIT_ICON_PICKER, ...LEGAC
 const isHabitIconName = (value: string): value is IconName =>
   HABIT_ICON_RENDERABLE.includes(value);
 
+// 0 = Sunday, mengikuti HabitRepeatConfig.customDays.
+const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const formatRepeat = (repeat?: HabitRepeatConfig) => {
+  if (!repeat || repeat.type === 'daily') return 'Every day';
+  if (repeat.type === 'weekly') {
+    return repeat.customDays?.length ? `Every ${WEEK_DAYS[repeat.customDays[0]]}` : 'Every week';
+  }
+  if (repeat.type === 'monthly') return `Monthly on ${repeat.customDate || 1}`;
+  if (repeat.type === 'custom') {
+    if (!repeat.customDays?.length) return 'Custom days';
+    return [...repeat.customDays].sort((a, b) => a - b).map(d => WEEK_DAYS[d]).join(', ');
+  }
+  return 'Every day';
+};
+
 const getLocalDateString = (dateObj: Date) => {
   return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
 };
@@ -157,7 +173,11 @@ export const Habits: React.FC = () => {
     setHabitTime(habit.time || '');
     setHabitTargetValue(habit.targetValue || '');
     setRepeatType(habit.repeat?.type || 'daily');
-    setRepeatDays(habit.repeat?.customDays || []);
+    setRepeatDays(
+      habit.repeat?.customDays?.length
+        ? habit.repeat.customDays
+        : habit.repeat?.type === 'weekly' ? [new Date().getDay()] : []
+    );
     setRepeatDate(habit.repeat?.customDate || 1);
     setHabitModalOpen(true);
   };
@@ -171,6 +191,7 @@ export const Habits: React.FC = () => {
       : (habitCategory || 'Daily');
 
     const repeatConfig: HabitRepeatConfig = { type: repeatType };
+    if (repeatType === 'weekly') repeatConfig.customDays = repeatDays.slice(0, 1);
     if (repeatType === 'custom') repeatConfig.customDays = repeatDays;
     if (repeatType === 'monthly') repeatConfig.customDate = repeatDate;
 
@@ -370,11 +391,9 @@ export const Habits: React.FC = () => {
                                     <Icon name="target" size={12} /> {habit.targetValue}
                                   </span>
                                 )}
-                                {habit.repeat && habit.repeat.type !== 'daily' && (
-                                  <span className="habit-tag">
-                                    {habit.repeat.type}
-                                  </span>
-                                )}
+                                <span className="habit-tag">
+                                  <Icon name="calendar" size={12} /> {formatRepeat(habit.repeat)}
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -497,6 +516,67 @@ export const Habits: React.FC = () => {
                     onChange={e => setHabitTargetValue(e.target.value)}
                   />
                 </div>
+              </div>
+
+              <div className="form-group habit-field">
+                <label htmlFor="habitRepeatSelect">Repeat</label>
+                <select
+                  id="habitRepeatSelect"
+                  value={repeatType}
+                  onChange={e => {
+                    const next = e.target.value as HabitRepeatType;
+                    setRepeatType(next);
+                    if (next === 'weekly' && repeatDays.length === 0) {
+                      setRepeatDays([new Date().getDay()]);
+                    }
+                  }}
+                >
+                  <option value="daily">Every day</option>
+                  <option value="weekly">Every week</option>
+                  <option value="monthly">Every month</option>
+                  <option value="custom">Certain days</option>
+                </select>
+
+                {repeatType === 'weekly' && (
+                  <select
+                    aria-label="Day of the week"
+                    value={repeatDays[0] ?? ''}
+                    onChange={e => setRepeatDays([Number(e.target.value)])}
+                  >
+                    {WEEK_DAYS.map((day, idx) => (
+                      <option key={day} value={idx}>{day}</option>
+                    ))}
+                  </select>
+                )}
+
+                {repeatType === 'custom' && (
+                  <div className="habit-repeat-days">
+                    {WEEK_DAYS.map((day, idx) => (
+                      <label key={day} className="habit-repeat-day">
+                        <input
+                          type="checkbox"
+                          checked={repeatDays.includes(idx)}
+                          onChange={e => {
+                            if (e.target.checked) setRepeatDays([...repeatDays, idx]);
+                            else setRepeatDays(repeatDays.filter(d => d !== idx));
+                          }}
+                        />
+                        {day}
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                {repeatType === 'monthly' && (
+                  <input
+                    aria-label="Day of the month"
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={repeatDate}
+                    onChange={e => setRepeatDate(Math.min(31, Math.max(1, Number(e.target.value) || 1)))}
+                  />
+                )}
               </div>
 
               <div className="form-group habit-field">

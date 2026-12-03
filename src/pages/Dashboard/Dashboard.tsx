@@ -58,7 +58,9 @@ export const Dashboard: React.FC = () => {
 
     return habits.filter(h => {
       if (!h.repeat || h.repeat.type === 'daily') return true;
-      if (h.repeat.type === 'weekly') return true;
+      if (h.repeat.type === 'weekly') {
+        return h.repeat.customDays ? h.repeat.customDays.includes(dayOfWeek) : true;
+      }
       if (h.repeat.type === 'custom') {
         return h.repeat.customDays ? h.repeat.customDays.includes(dayOfWeek) : true;
       }
