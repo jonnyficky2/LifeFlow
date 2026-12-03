@@ -23,6 +23,8 @@
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--text-color);
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 
 .habits-header-subtitle {
