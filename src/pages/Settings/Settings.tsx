@@ -280,15 +280,27 @@ export const Settings: React.FC = () => {
         <SettingsSection title="AI Workspace" icon={<Icon name="spark" />}>
           <SettingsItem
             title="Gemini API Key"
-            description="Optional: enhanced semantic extraction with Google Gemini (leave empty for smart local-first extractor)"
+            description="Optional: enhanced semantic extraction with Google Gemini (leave empty for smart local-first extractor). 🔒 Stored locally on this device only; never synced to cloud."
             rightElement={
-              <input
-                type="password"
-                className="form-input settings-input-inline"
-                placeholder="AIzaSy... (optional)"
-                value={(settings?.geminiApiKey as string) || ''}
-                onChange={(e) => setSettings(prev => ({ ...prev, geminiApiKey: e.target.value }))}
-              />
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input
+                  type="password"
+                  className="form-input settings-input-inline"
+                  placeholder="AIzaSy... (optional)"
+                  value={(settings?.geminiApiKey as string) || ''}
+                  onChange={(e) => setSettings(prev => ({ ...prev, geminiApiKey: e.target.value }))}
+                />
+                {settings?.geminiApiKey ? (
+                  <button
+                    type="button"
+                    className="settings-btn outline"
+                    style={{ color: 'var(--color-danger, #ef4444)', borderColor: 'var(--color-danger, #ef4444)' }}
+                    onClick={() => setSettings(prev => ({ ...prev, geminiApiKey: '' }))}
+                  >
+                    Clear
+                  </button>
+                ) : null}
+              </div>
             }
           />
         </SettingsSection>
