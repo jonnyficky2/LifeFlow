@@ -2,6 +2,18 @@
 
 ---
 
+## 2026-12-04 — TASK-VERIFY-3: Gemini Credential Security & Hardening
+
+- **Status:** Di-commit; `npm test` 11 PASS; oxlint PASS; build PASS.
+- **Masalah:** Gemini API key dikirimkan melalui URL query parameter (`?key=...`) dan berisiko terekspos dalam logs, serta belum ada tombol clear dedicated atau penjelas keamanan lokal.
+- **Perbaikan:**
+  - Memindahkan transmisi kunci API Gemini dari URL Query Parameter ke header HTTP aman `x-goog-api-key` di `aiExtractor.ts` dan `aiAssistant.ts`.
+  - Menambahkan tombol "Clear" khusus di sebelah input API Key pada halaman Settings (`Settings.tsx`) beserta disclosure teks `🔒 Stored locally on this device only; never synced to cloud`.
+  - Menerapkan Content Security Policy (CSP) dasar di `index.html` untuk membatasi koneksi jaringan ke domain yang diizinkan (Firebase & Google Generative Language).
+- **Verifikasi:** Unit test (11/11), lint, dan build produksi berhasil dengan sukses.
+
+---
+
 ## 2026-12-03 — Habits: Warna Judul Header Disamakan
 
 - **Status:** Di-commit; build & lint PASS.
